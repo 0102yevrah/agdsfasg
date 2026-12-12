@@ -19,6 +19,15 @@ again()  { echo; echo ">>> Rebooting. SSH back in and run this script again."; s
 [[ $(dpkg --print-architecture) == amd64 ]] || die "amd64 only."
 . /etc/os-release
 
+# Tell grub-pc which disk to use, or its upgrade fails when run unattended
+if dpkg -s grub-pc >/dev/null 2>&1; then
+  DISK=/dev/$(lsblk -no pkname "$(findmnt -no SOURCE /)")
+  [[ -b $DISK ]] || die "Could not detect the boot disk."
+  echo "grub-pc grub-pc/install_devices multiselect $DISK" | debconf-set-selections
+fi
+# Finish anything a failed earlier run left half-configured
+dpkg --configure -a --force-confdef --force-confold
+
 # ---------- Run 1: Bookworm -> Trixie ----------
 if [[ $VERSION_CODENAME == bookworm ]]; then
   echo "This upgrades Debian in place. Take a disk snapshot first."
